@@ -1,4 +1,4 @@
-export type GolferStreak = { kind: "hot" | "cold"; weeks: number };
+export type GolferStreak = { kind: "warming" | "cooling" | "hot" | "cold"; weeks: number };
 
 type StreakRound = {
   /** League date from the scorecard, in YYYY-MM-DD format. */
@@ -10,7 +10,7 @@ type StreakRound = {
 const mondayEpoch = Date.UTC(1970, 0, 5);
 const weekMs = 7 * 24 * 60 * 60 * 1000;
 
-/** Current runs of three or more calendar weeks, as of the latest completed round supplied. */
+/** Current runs of two or more calendar weeks, as of the latest completed round supplied. */
 export function getGolferStreaks(rounds: readonly StreakRound[]): Map<string, GolferStreak> {
   const weeklyMoney = new Map<number, Map<string, number | null>>();
   let latestWeek = -Infinity;
@@ -34,7 +34,11 @@ export function getGolferStreaks(rounds: readonly StreakRound[]): Map<string, Go
     while (Math.sign(weeklyMoney.get(latestWeek - weeks)?.get(golferId) ?? 0) === sign) {
       weeks++;
     }
-    if (weeks >= 3) streaks.set(golferId, { kind: sign > 0 ? "hot" : "cold", weeks });
+    if (weeks === 2) {
+      streaks.set(golferId, { kind: sign > 0 ? "warming" : "cooling", weeks });
+    } else if (weeks >= 3) {
+      streaks.set(golferId, { kind: sign > 0 ? "hot" : "cold", weeks });
+    }
   }
   return streaks;
 }

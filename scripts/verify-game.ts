@@ -1848,13 +1848,20 @@ console.log("\n=== weekly pre-rake money streaks ===");
   const current = getGolferStreaks([fourth, sunday, first, third, second]);
   check("a four-week win can survive a losing round in a positive week", current.get("hot"), { kind: "hot", weeks: 4 });
   check("a four-week loss can survive a winning round in a negative week", current.get("cold"), { kind: "cold", weeks: 4 });
-  check("a zero weekly total, a sign change, and a missed latest week end the run", current.size, 2);
+  check("two losses after a break-even week start a cooling streak", current.get("even"), { kind: "cooling", weeks: 2 });
+  check("two wins after losses start a warming streak", current.get("reversed"), { kind: "warming", weeks: 2 });
+  check("missing the latest week clears a previously earned badge", current.has("absent"), false);
   const three = getGolferStreaks([first, second, sunday, third]);
   check("Monday starts the third week, including across New Year", three.get("hot"), { kind: "hot", weeks: 3 });
-  check("multiple rounds in the same two weeks cannot earn a tile", getGolferStreaks([first, second, sunday]).size, 0);
-  check("a league-wide gap breaks consecutive weeks", getGolferStreaks([first, third, fourth]).size, 0);
+  check("a third losing week upgrades cooling to cold", three.get("cold"), { kind: "cold", weeks: 3 });
+  check("one week after a break-even or reversal has no badge", [three.has("even"), three.has("reversed")], [false, false]);
+  const two = getGolferStreaks([first, second, sunday]);
+  check("two positive weekly totals earn warming", two.get("hot"), { kind: "warming", weeks: 2 });
+  check("two negative weekly totals earn cooling", two.get("cold"), { kind: "cooling", weeks: 2 });
+  check("two rounds in one calendar week do not earn a badge", getGolferStreaks([second, sunday]).size, 0);
+  check("a league-wide gap restarts the count", getGolferStreaks([first, third, fourth]).get("hot"), { kind: "warming", weeks: 2 });
   check("missing a middle week breaks an individual's run", getGolferStreaks([
-    first, round("2026-12-29", { other: 20 }), third, fourth,
+    first, round("2026-12-29", { other: 20 }), third,
   ]).size, 0);
   const unavailable = round("2027-01-05", { hot: null });
   for (const inputs of [[unavailable, third], [third, unavailable]]) {

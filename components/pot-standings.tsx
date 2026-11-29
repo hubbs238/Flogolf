@@ -35,7 +35,7 @@ export function PotStandings({ rows, roundCount, totalRoundCount = roundCount }:
             {" "}Ties in points are ordered by fewer rounds played, then by name.
           </p>
           <p className="mt-1 text-sm text-muted">
-            Streak badges show three or more consecutive weeks of pre-rake wins or losses under each model.
+            Two consecutive weeks of pre-rake wins or losses earn a Warming up or Cooling down badge. At three weeks, the badge becomes Hot or Cold.
           </p>
         </div>
         <label className="inline-flex cursor-pointer items-center gap-2 py-1 text-sm font-medium">

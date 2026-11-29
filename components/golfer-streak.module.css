@@ -10,6 +10,18 @@
   --streak-line: #a0cadc;
 }
 
+.warming {
+  --streak-text: #62400d;
+  --streak-bg: #fff2d4;
+  --streak-line: #dbb975;
+}
+
+.cooling {
+  --streak-text: #285366;
+  --streak-bg: #e6f1f4;
+  --streak-line: #a9c8d3;
+}
+
 @media (prefers-color-scheme: dark) {
   .hot {
     --streak-text: #ffce94;
@@ -20,6 +32,16 @@
     --streak-text: #abe6ff;
     --streak-bg: #152e3b;
     --streak-line: #396579;
+  }
+  .warming {
+    --streak-text: #f1d29c;
+    --streak-bg: #352b1f;
+    --streak-line: #7b653d;
+  }
+  .cooling {
+    --streak-text: #c4dee8;
+    --streak-bg: #25333d;
+    --streak-line: #516c7a;
   }
 }
 
@@ -48,6 +70,32 @@
 }
 
 .cold .symbol { font-size: 0.95rem; }
+.warming .symbol, .cooling .symbol {
+  height: 0.65rem;
+  width: 0.65rem;
+  margin-inline: 0.1rem;
+}
+.warming .symbol { transform: rotate(-45deg); }
+.cooling .symbol { transform: rotate(45deg); }
+.warming .symbol::before, .cooling .symbol::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) 0 auto 0;
+  height: 2px;
+  background: currentColor;
+}
+.warming .symbol::after, .cooling .symbol::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  height: 0.38rem;
+  width: 0.38rem;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.warming .duration, .cooling .duration { white-space: nowrap; }
 .hot .symbol {
   width: 0.54rem;
   height: 0.7rem;
@@ -85,6 +133,11 @@
 
 .streakCard .identityMeta { color: #f0eee9; }
 .streakCard .identity .badge { text-shadow: none; }
+.streakCard .identity :is(.warming, .cooling).badge {
+  /* The badge is below the rank and may use the space reserved beside the name. */
+  width: max-content;
+  max-width: calc(100% + 2rem);
+}
 .streakCard .selfTag { background-color: #26352e; color: #fff; }
 
 .streakCard .boardRank {
@@ -124,6 +177,18 @@
   background: #103047;
 }
 
+.frame.warming {
+  --terrain: url("/streaks/hot.webp");
+  --rim: #d9a257;
+  background: linear-gradient(135deg, #593b23, #292320 65%, #52341c);
+}
+
+.frame.cooling {
+  --terrain: url("/streaks/cold.webp");
+  --rim: #97bcca;
+  background: linear-gradient(145deg, #436173, #2d414c 56%, #426272);
+}
+
 .artwork, .atmosphere, .frame::after {
   position: absolute;
   inset: 0;
@@ -131,6 +196,44 @@
 
 .artwork {
   background: var(--terrain) center top / cover no-repeat;
+}
+
+/* The two-week artwork crops in to the embers and frost, away from the flames and icicles. */
+.warming .artwork, .cooling .artwork {
+  background-size: auto 205%;
+  opacity: 0.59;
+}
+
+.warming .artwork {
+  background-position: 45% 83%;
+  filter: saturate(0.53) sepia(0.28);
+}
+
+.cooling .artwork {
+  background-position: 34% 80%;
+  filter: saturate(0.43);
+}
+
+.warming .atmosphere {
+  background: radial-gradient(ellipse at 12% 72%, #f6922852, transparent 43%),
+              radial-gradient(ellipse at 90% 24%, #ffa44c47, transparent 37%);
+}
+
+.warming .atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 1.2px 2px at 11% 45%, #ffd190 40%, transparent),
+    radial-gradient(ellipse 1px 2px at 67% 23%, #ffde9e 40%, transparent),
+    radial-gradient(ellipse 1.3px 2.5px at 86% 32%, #ffbb70 40%, transparent),
+    radial-gradient(ellipse 1px 1.8px at 32% 76%, #ffbd76 40%, transparent);
+}
+
+.cooling .atmosphere {
+  inset: -12% -18%;
+  background: radial-gradient(ellipse 55% 16% at 73% 29%, rgb(187 219 231 / 30%), transparent),
+              radial-gradient(ellipse 48% 15% at 18% 68%, rgb(203 231 239 / 21%), transparent);
 }
 
 .hot .artwork::after {
@@ -179,6 +282,19 @@
   .hot .atmosphere::before { animation: rise 3s linear infinite; }
   .hot .atmosphere::after { animation: rise 4.3s -2s linear infinite; }
   .cold .atmosphere { animation: shimmer 6s ease-in-out infinite; }
+  .warming .atmosphere { animation: emberGlow 3.7s ease-in-out infinite alternate; }
+  .warming .atmosphere::before { animation: rise 5.5s -1s linear infinite; }
+  .cooling .atmosphere { animation: mistDrift 7s ease-in-out infinite alternate; }
+}
+
+@keyframes emberGlow {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+@keyframes mistDrift {
+  from { transform: translate(-7%, 2%); opacity: 0.65; }
+  to { transform: translate(7%, -2%); opacity: 1; }
 }
 
 @keyframes heat {
