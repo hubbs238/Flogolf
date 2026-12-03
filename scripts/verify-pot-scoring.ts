@@ -116,6 +116,10 @@ const weeks = ["2026-11-02", "2026-11-11", "2026-11-19"].map(date => ({
 const simulated = weeks.map(week => scored(week, closeSplit));
 // Both players lose cash after rake. Only the first has positive proposed pre-rake money.
 assert.deepEqual(simulated[0].result!.players.map(p => [p.net, p.preRake, p.points]), [[-28, 7, 14], [-42, -7, 0]]);
+assert.deepEqual(getPotStandings(simulated.slice(0, 2)).map(p => [p.id, p.currentStreak?.kind, p.proposedStreak?.kind]), [
+  ["a", "cooling", "warming"],
+  ["b", "warming", "cooling"],
+]);
 const compare = getPotStandings(simulated);
 assert.deepEqual(compare.map(p => [p.id, p.currentStreak, p.proposedStreak]), [
   ["a", { kind: "cold", weeks: 3 }, { kind: "hot", weeks: 3 }],

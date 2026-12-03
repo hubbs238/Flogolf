@@ -159,8 +159,18 @@ export function computeMatch(b: MatchBundle) {
     segments: segmentsFor(setHoles),
   });
 
+  const rosters: Record<string, string[]> = {};
+  for (const t of b.teams) {
+    rosters[t.id] = b.players
+      .filter((p) => p.team_id === t.id)
+      .sort((a, x) => a.slot - x.slot)
+      .map((p) => p.golfer_id);
+  }
+
+  const teamSizes = Object.fromEntries(teamIds.map(id => [id, rosters[id].length]));
   const fb18 = scoreFb18({
     teamIds: fb18TeamIds,
+    teamSizes,
     scores: b.scores,
     payouts: b.fb18Payouts,
     frontMoneyTiers: b.match.front_money_tiers ?? undefined,
@@ -208,14 +218,6 @@ export function computeMatch(b: MatchBundle) {
     };
   }
 
-  const rosters: Record<string, string[]> = {};
-  for (const t of b.teams) {
-    rosters[t.id] = b.players
-      .filter((p) => p.team_id === t.id)
-      .sort((a, x) => a.slot - x.slot)
-      .map((p) => p.golfer_id);
-  }
-
   const rakePerPlayer = wholeDollars(Number(b.match.dues_per_player ?? 0));
   const money = awardMoney({
     breakdownByTeam, rosters, rakePerPlayer, cupEligible,
@@ -247,6 +249,7 @@ export function computeMatch(b: MatchBundle) {
     rakePerPlayer,
     teamMoney,
     rosters,
+    teamSizes,
     money,
     points: cupPointsForPlayers(money, roundType),
   };

@@ -5,6 +5,7 @@ import {
   FB18_SEGMENTS,
   SECOND_EIGHTEEN_RATE_SHARE,
   nameKey,
+  nineTotals,
   MIN_TEAM_SIZE,
   MAX_TEAM_SIZE,
   cupPointsForPlayers,
@@ -1848,13 +1849,20 @@ console.log("\n=== weekly pre-rake money streaks ===");
   const current = getGolferStreaks([fourth, sunday, first, third, second]);
   check("a four-week win can survive a losing round in a positive week", current.get("hot"), { kind: "hot", weeks: 4 });
   check("a four-week loss can survive a winning round in a negative week", current.get("cold"), { kind: "cold", weeks: 4 });
-  check("a zero weekly total, a sign change, and a missed latest week end the run", current.size, 2);
+  check("two losses after a break-even week start a cooling streak", current.get("even"), { kind: "cooling", weeks: 2 });
+  check("two wins after losses start a warming streak", current.get("reversed"), { kind: "warming", weeks: 2 });
+  check("missing the latest week clears a previously earned badge", current.has("absent"), false);
   const three = getGolferStreaks([first, second, sunday, third]);
   check("Monday starts the third week, including across New Year", three.get("hot"), { kind: "hot", weeks: 3 });
-  check("multiple rounds in the same two weeks cannot earn a tile", getGolferStreaks([first, second, sunday]).size, 0);
-  check("a league-wide gap breaks consecutive weeks", getGolferStreaks([first, third, fourth]).size, 0);
+  check("a third losing week upgrades cooling to cold", three.get("cold"), { kind: "cold", weeks: 3 });
+  check("one week after a break-even or reversal has no badge", [three.has("even"), three.has("reversed")], [false, false]);
+  const two = getGolferStreaks([first, second, sunday]);
+  check("two positive weekly totals earn warming", two.get("hot"), { kind: "warming", weeks: 2 });
+  check("two negative weekly totals earn cooling", two.get("cold"), { kind: "cooling", weeks: 2 });
+  check("two rounds in one calendar week do not earn a badge", getGolferStreaks([second, sunday]).size, 0);
+  check("a league-wide gap restarts the count", getGolferStreaks([first, third, fourth]).get("hot"), { kind: "warming", weeks: 2 });
   check("missing a middle week breaks an individual's run", getGolferStreaks([
-    first, round("2026-12-29", { other: 20 }), third, fourth,
+    first, round("2026-12-29", { other: 20 }), third,
   ]).size, 0);
   const unavailable = round("2027-01-05", { hot: null });
   for (const inputs of [[unavailable, third], [third, unavailable]]) {
@@ -1864,6 +1872,29 @@ console.log("\n=== weekly pre-rake money streaks ===");
     check("an unsettled middle week also interrupts the run", getGolferStreaks([first, second, sunday, ...inputs, fourth]).has("hot"), false);
   }
   check("no rounds means no streaks", getGolferStreaks([]).size, 0);
+}
+
+{
+  const even = Array(18).fill(0);
+  const scores = { four: card(...even), five: card(...even) };
+  const options = {
+    teamIds: ["four", "five"], scores, teamSizes: { four: 4, five: 5 },
+    payouts: {}, frontMoneyTiers: [["five"], ["four"]],
+  };
+  const { results } = scoreFb18(options);
+  check("five-player totals add half per nine and one over 18",
+    results.map(r => r.totals.five), [0.5, 0.5, 1, 1]);
+  check("four players win every raw tie before recorded tiebreaks",
+    results.map(r => r.awards.find(a => a.position === 1)?.teamId), Array(4).fill("four"));
+  scores.five[1] = -1;
+  const adjusted = scoreFb18(options).results;
+  check("five players can win a nine outright", adjusted[0].awards[0].teamId, "five");
+  check("one stroke ahead over 18 becomes a shared first", adjusted[2].split, [1, 2]);
+  delete scores.five[18];
+  check("only the finished nine contributes a penalty during live play",
+    nineTotals(scores.five, 5, true), { front: -0.5, back: 0, total: -0.5 });
+  check("incomplete back nine and 18 remain pending", scoreFb18(options).results.map(r => r.status),
+    ["complete", "pending", "pending", "pending"]);
 }
 
 console.log(failures === 0 ? "\nALL CHECKS PASSED\n" : `\n${failures} FAILED\n`);

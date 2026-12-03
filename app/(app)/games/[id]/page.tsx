@@ -181,6 +181,7 @@ export default async function MatchPage({ params }: PageProps<"/games/[id]">) {
           */}
           {isAdmin && <RoundExport matchId={match.id} name={match.name} />}
           <LiveScorecard
+            teamSizes={computed.teamSizes}
             match={match} teams={teams} captainNames={captainNames} scores={scores}
             isAdmin={isAdmin} myUserId={session.userId}
           />

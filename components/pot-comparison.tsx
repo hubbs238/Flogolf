@@ -247,6 +247,7 @@ export function PotComparison({ rounds, initialRoundId }: { rounds: PotRound[]; 
           <summary className="cursor-pointer font-medium text-ink">How proposed payouts and points work</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>Teams rank by total units. Tied teams share the prize percentages for the places they occupy. In rounds with fewer than three teams, the pot is divided in proportion to the percentages for the available places.</li>
+            <li>Five-player teams add 0.5 strokes on each nine and 1 stroke over 18 before side units are awarded.</li>
             <li>Each team splits its payout among its roster. Whole-dollar splits distribute any leftover dollars so the entire pot pays out.</li>
             <li>Net money is payout minus entry. Points count the positive difference between payout and the playing stake (entry less rake). A loss earns zero points.</li>
             <li>Majors award double points. Players on a five-person team then receive their usual 1.25× round adjustment.</li>
