@@ -5,20 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { setHoleScore } from "@/app/(app)/games/actions";
-import { BACK_NINE, FRONT_NINE, formatRelative, type HoleScores } from "@/lib/game";
+import { BACK_NINE, FRONT_NINE, formatRelative, nineScore, nineTotals, type HoleScores } from "@/lib/game";
 import type { Match, MatchTeam } from "@/lib/types";
-
-function sumOver(
-  scores: HoleScores, teamId: string, holes: readonly number[],
-): number | null {
-  let total = 0;
-  let any = false;
-  for (const h of holes) {
-    const v = scores[teamId]?.[h];
-    if (v !== undefined && v !== null) { total += v; any = true; }
-  }
-  return any ? total : null;
-}
 
 /**
  * One hole for one team.
@@ -103,11 +91,12 @@ function ScoreCell({
  * on each entry and drop focus mid round.
  */
 function Nine({
-  holes, label, teams, captainNames, scores, canEdit, onSave,
+  holes, label, teams, teamSizes, captainNames, scores, canEdit, onSave,
 }: {
   holes: readonly number[];
   label: string;
   teams: MatchTeam[];
+  teamSizes: Record<string, number>;
   captainNames: Record<string, string>;
   scores: HoleScores;
   canEdit: (team: MatchTeam) => boolean;
@@ -128,7 +117,7 @@ function Nine({
         <tbody>
           {teams.map((team) => {
             const editable = canEdit(team);
-            const total = sumOver(scores, team.id, holes);
+            const total = nineScore(scores[team.id], holes, teamSizes[team.id], true);
             return (
               <tr key={team.id} className="border-b border-line last:border-0">
                 <td className="sticky left-0 z-10 bg-raised p-3">
@@ -187,10 +176,11 @@ function Nine({
 }
 
 export function LiveScorecard({
-  match, teams, captainNames, scores, isAdmin, myUserId,
+  match, teams, teamSizes, captainNames, scores, isAdmin, myUserId,
 }: {
   match: Match;
   teams: MatchTeam[];
+  teamSizes: Record<string, number>;
   captainNames: Record<string, string>;
   scores: HoleScores;
   isAdmin: boolean;
@@ -287,15 +277,19 @@ export function LiveScorecard({
               : " Only team captains post scores."}
       </p>
 
+      {Object.values(teamSizes).includes(5) && (
+        <p className="text-sm text-muted">Five-player teams add 0.5 strokes per completed nine and 1 stroke over 18 holes.</p>
+      )}
+
       <div>
         <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Front nine</h3>
-        <Nine holes={FRONT_NINE} label="F9" teams={teams} captainNames={captainNames}
+        <Nine holes={FRONT_NINE} label="F9" teams={teams} teamSizes={teamSizes} captainNames={captainNames}
           scores={scores} canEdit={canEdit} onSave={save} />
       </div>
 
       <div>
         <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Back nine</h3>
-        <Nine holes={BACK_NINE} label="B9" teams={teams} captainNames={captainNames}
+        <Nine holes={BACK_NINE} label="B9" teams={teams} teamSizes={teamSizes} captainNames={captainNames}
           scores={scores} canEdit={canEdit} onSave={save} />
       </div>
 
@@ -310,32 +304,35 @@ export function LiveScorecard({
             </tr>
           </thead>
           <tbody>
-            {teams.map((team) => (
-              <tr key={team.id} className="border-b border-line last:border-0">
-                <td className="p-3">
-                  <span className="font-medium">{team.name}</span>
-                  {captainNames[team.id] && (
-                    <GolferProfileLink className="ml-2 text-xs text-muted" golferId={team.captain_golfer_id}>
-                      {captainNames[team.id]}
-                    </GolferProfileLink>
-                  )}
-                  {team.in_fb18 && (
-                    <span className="ml-2 rounded bg-fairway-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-fairway-700 dark:bg-fairway-800 dark:text-fairway-100">
-                      FB18
-                    </span>
-                  )}
-                </td>
-                <td className="p-2 text-center tabular-nums">
-                  {formatRelative(sumOver(scores, team.id, FRONT_NINE))}
-                </td>
-                <td className="p-2 text-center tabular-nums">
-                  {formatRelative(sumOver(scores, team.id, BACK_NINE))}
-                </td>
-                <td className="p-2 text-center font-semibold tabular-nums">
-                  {formatRelative(sumOver(scores, team.id, [...FRONT_NINE, ...BACK_NINE]))}
-                </td>
-              </tr>
-            ))}
+            {teams.map((team) => {
+              const totals = nineTotals(scores[team.id], teamSizes[team.id], true);
+              return (
+                <tr key={team.id} className="border-b border-line last:border-0">
+                  <td className="p-3">
+                    <span className="font-medium">{team.name}</span>
+                    {captainNames[team.id] && (
+                      <GolferProfileLink className="ml-2 text-xs text-muted" golferId={team.captain_golfer_id}>
+                        {captainNames[team.id]}
+                      </GolferProfileLink>
+                    )}
+                    {team.in_fb18 && (
+                      <span className="ml-2 rounded bg-fairway-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-fairway-700 dark:bg-fairway-800 dark:text-fairway-100">
+                        FB18
+                      </span>
+                    )}
+                  </td>
+                  <td className="p-2 text-center tabular-nums">
+                    {formatRelative(totals.front)}
+                  </td>
+                  <td className="p-2 text-center tabular-nums">
+                    {formatRelative(totals.back)}
+                  </td>
+                  <td className="p-2 text-center font-semibold tabular-nums">
+                    {formatRelative(totals.total)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

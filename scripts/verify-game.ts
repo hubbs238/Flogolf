@@ -5,6 +5,7 @@ import {
   FB18_SEGMENTS,
   SECOND_EIGHTEEN_RATE_SHARE,
   nameKey,
+  nineTotals,
   MIN_TEAM_SIZE,
   MAX_TEAM_SIZE,
   cupPointsForPlayers,
@@ -1871,6 +1872,29 @@ console.log("\n=== weekly pre-rake money streaks ===");
     check("an unsettled middle week also interrupts the run", getGolferStreaks([first, second, sunday, ...inputs, fourth]).has("hot"), false);
   }
   check("no rounds means no streaks", getGolferStreaks([]).size, 0);
+}
+
+{
+  const even = Array(18).fill(0);
+  const scores = { four: card(...even), five: card(...even) };
+  const options = {
+    teamIds: ["four", "five"], scores, teamSizes: { four: 4, five: 5 },
+    payouts: {}, frontMoneyTiers: [["five"], ["four"]],
+  };
+  const { results } = scoreFb18(options);
+  check("five-player totals add half per nine and one over 18",
+    results.map(r => r.totals.five), [0.5, 0.5, 1, 1]);
+  check("four players win every raw tie before recorded tiebreaks",
+    results.map(r => r.awards.find(a => a.position === 1)?.teamId), Array(4).fill("four"));
+  scores.five[1] = -1;
+  const adjusted = scoreFb18(options).results;
+  check("five players can win a nine outright", adjusted[0].awards[0].teamId, "five");
+  check("one stroke ahead over 18 becomes a shared first", adjusted[2].split, [1, 2]);
+  delete scores.five[18];
+  check("only the finished nine contributes a penalty during live play",
+    nineTotals(scores.five, 5, true), { front: -0.5, back: 0, total: -0.5 });
+  check("incomplete back nine and 18 remain pending", scoreFb18(options).results.map(r => r.status),
+    ["complete", "pending", "pending", "pending"]);
 }
 
 console.log(failures === 0 ? "\nALL CHECKS PASSED\n" : `\n${failures} FAILED\n`);

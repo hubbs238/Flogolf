@@ -489,15 +489,6 @@ export type Fb18Result = {
   split: number[];
 };
 
-const FB18_HOLES: Record<Fb18Segment, readonly number[]> = {
-  front: FRONT_NINE,
-  back: BACK_NINE,
-  total: [...FRONT_NINE, ...BACK_NINE],
-  // Same eighteen holes, same ranking. What differs is which position the
-  // table pays, which is the whole point of it being a separate pot.
-  second: [...FRONT_NINE, ...BACK_NINE],
-};
-
 /**
  * Ranks and pays one FB18 segment.
  *
@@ -513,17 +504,17 @@ const FB18_HOLES: Record<Fb18Segment, readonly number[]> = {
 function scoreFb18Segment(
   segment: Fb18Segment,
   teamIds: string[],
-  scores: HoleScores,
+  cards: Record<string, ReturnType<typeof nineTotals>>,
   payouts: PayoutTable,
   tiebreak?: (block: string[]) => string[][] | null,
   recordedTiers?: string[][],
 ): Fb18Result {
-  const holes = FB18_HOLES[segment];
+  const column = segment === "second" ? "total" : segment;
   const totals: Record<string, number | null> = {};
   let complete = true;
 
   for (const id of teamIds) {
-    const t = sumHoles(scores[id], holes);
+    const t = cards[id][column];
     totals[id] = t;
     if (t === null) complete = false;
   }
@@ -591,6 +582,7 @@ function scoreFb18Segment(
 export function scoreFb18(opts: {
   teamIds: string[];
   scores: HoleScores;
+  teamSizes?: Record<string, number>;
   /**
    * Partial on purpose. A pot with no table pays nothing, which is what every
    * round created before the second eighteen existed has to keep doing.
@@ -615,12 +607,14 @@ export function scoreFb18(opts: {
 }): { results: Fb18Result[]; unitsByTeam: Record<string, number> } {
   const { teamIds, scores, payouts } = opts;
 
+  const cards = Object.fromEntries(teamIds.map(id => [id, nineTotals(scores[id], opts.teamSizes?.[id])]));
+
   // For the Cup bonus only: a front nine tie decided on back nine scores
   // among the tied teams.
   const byBackNine = (block: string[]): string[][] | null => {
     const backTotals: Record<string, number> = {};
     for (const id of block) {
-      const t = sumHoles(scores[id], BACK_NINE);
+      const t = cards[id].back;
       if (t === null) return null; // back nine not finished, cannot settle yet
       backTotals[id] = t;
     }
@@ -637,13 +631,13 @@ export function scoreFb18(opts: {
 
   const results = [
     scoreFb18Segment(
-      "front", teamIds, scores, payouts.front ?? {},
+      "front", teamIds, cards, payouts.front ?? {},
       opts.frontTiebreak === "back-nine" ? byBackNine : undefined,
       opts.frontMoneyTiers,
     ),
-    scoreFb18Segment("back", teamIds, scores, payouts.back ?? {}),
-    scoreFb18Segment("total", teamIds, scores, payouts.total ?? {}, overallRuling),
-    scoreFb18Segment("second", teamIds, scores, payouts.second ?? {}, overallRuling),
+    scoreFb18Segment("back", teamIds, cards, payouts.back ?? {}),
+    scoreFb18Segment("total", teamIds, cards, payouts.total ?? {}, overallRuling),
+    scoreFb18Segment("second", teamIds, cards, payouts.second ?? {}, overallRuling),
   ];
 
   const unitsByTeam: Record<string, number> = {};
@@ -796,15 +790,22 @@ export function awardMoney(opts: {
   return out;
 }
 
-/** Front nine, back nine, and eighteen totals for the scorecard header. */
-export function nineTotals(holes: Record<number, number | undefined> | undefined) {
-  const front = sumHoles(holes, FRONT_NINE);
-  const back = sumHoles(holes, BACK_NINE);
-  return {
-    front,
-    back,
-    total: front !== null && back !== null ? front + back : null,
-  };
+/** A five-player team adds half a stroke once all nine holes are scored. */
+export function nineScore(
+  scores: HoleScores[string] | undefined, holes: readonly number[], rosterSize = 0, showPartial = false,
+): number | null {
+  const complete = sumHoles(scores, holes);
+  if (complete !== null) return complete + (rosterSize === 5 ? 0.5 : 0);
+  if (!showPartial) return null;
+  const played = holes.filter(h => scores?.[h] != null);
+  return played.length ? sumHoles(scores, played) : null;
+}
+
+export function nineTotals(scores: HoleScores[string] | undefined, rosterSize = 0, showPartial = false) {
+  const front = nineScore(scores, FRONT_NINE, rosterSize, showPartial);
+  const back = nineScore(scores, BACK_NINE, rosterSize, showPartial);
+  const total = front !== null && back !== null ? front + back : showPartial ? front ?? back : null;
+  return { front, back, total };
 }
 
 export const FIVE_TEAM_STAKES = {
@@ -968,12 +969,14 @@ export function scoreBonusPoints(
   /** 2 on a major. Applied here so the figures on screen are the real ones. */
   multiplier = 1,
   roundType: RoundType = "major",
+  teamSizes?: Record<string, number>,
 ): { segments: BonusSegment[]; pointsByTeam: Record<string, number> } {
   if (roundType === "season") return { segments: [], pointsByTeam: {} };
   const { results, unitsByTeam } = scoreFb18({
     // The bonus keeps the rule it was given: a front nine tie goes to the
     // back nine. Money splits instead.
     frontTiebreak: "back-nine",
+    teamSizes,
     teamIds,
     scores,
     payouts: {

@@ -40,6 +40,7 @@ export function toPotRound(row: ComparisonRow): PotRound {
   // Reuse recorded tiebreaks where the same teams are still tied. Each first-place tie shares one unit.
   const sideGame = scoreFb18({
     teamIds: teams.map((t) => t.id), scores: bundle.scores, payouts: {},
+    teamSizes: official.teamSizes,
     frontMoneyTiers: row.front_money_tiers ?? undefined,
     overallMoneyOrder: row.overall_money_order ?? undefined,
   });
