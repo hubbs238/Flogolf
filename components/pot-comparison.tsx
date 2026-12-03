@@ -127,12 +127,12 @@ function UnitTable({ round, result }: { round: PotRound; result: PotResult }) {
   return (
     <section aria-labelledby="pot-team-units">
       <h2 id="pot-team-units" className="text-lg font-semibold tracking-tight">Team units and payouts</h2>
-      <p className="mt-1 text-sm text-muted">Match units include losses. The front 9, back 9 and lowest 18 are worth one unit each.</p>
+      <p className="mt-1 text-sm text-muted">Set units include losses. In this comparison, winning the front nine, back nine or lowest 18 earns one ranking unit each. Team placement determines the payout.</p>
       <div className="mt-3 overflow-x-auto rounded-2xl border border-line bg-raised" role="region" aria-label="Team units and payouts" tabIndex={0}>
         <table className={tableStyle} aria-labelledby="pot-team-units">
           <thead><tr className="border-b border-line">
             <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold text-muted">Team</th>
-            {["Place", "Match units", "Front 9", "Back 9", "Lowest 18", "Total units", "Team payout"].map(label =>
+            {["Place", "Set units", "Front 9", "Back 9", "Lowest 18", "Total units", "Team payout"].map(label =>
               <th key={label} scope="col" className={header}>{label}</th>
             )}
           </tr></thead>

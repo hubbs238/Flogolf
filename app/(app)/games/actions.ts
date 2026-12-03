@@ -6,12 +6,12 @@ import { requireAdmin, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { computeMatch, getMatchBundle } from "@/lib/match-data";
 import {
-  FIVE_TEAM_STAKES,
+  STANDARD_ROUND_STAKES,
+  FIVE_TEAM_RAKE_PER_PLAYER,
   FIVE_PLAYER_POINTS_MULTIPLIER,
   defaultFb18Payouts,
   defaultPayouts,
   FB18_SEGMENTS,
-  SECOND_EIGHTEEN_RATE_SHARE,
   bonusMoneyOf,
   wholeDollars,
   MAX_TEAM_SIZE,
@@ -63,10 +63,11 @@ function revalidateScore(matchId: string) {
   revalidatePath(`/games/${matchId}`);
 }
 
-function fiveTeamStakeColumns() {
-  const { dollarsPerUnit, rakePerPlayer, rates } = FIVE_TEAM_STAKES;
+function standardStakeColumns(teamCount: number) {
+  const { dollarsPerUnit, rates } = STANDARD_ROUND_STAKES;
   return {
-    dollars_per_unit: dollarsPerUnit, dues_per_player: rakePerPlayer,
+    dollars_per_unit: dollarsPerUnit,
+    ...(teamCount === 5 && { dues_per_player: FIVE_TEAM_RAKE_PER_PLAYER }),
     fb18_front_dollars_per_unit: rates.front, fb18_back_dollars_per_unit: rates.back,
     fb18_total_dollars_per_unit: rates.total, fb18_second_dollars_per_unit: rates.second,
   };
@@ -132,7 +133,7 @@ async function insertRound(
     course: input.course.trim(),
     team_count: input.teamCount,
     roster_size: input.rosterSize,
-    ...(input.teamCount === 5 && fiveTeamStakeColumns()),
+    ...standardStakeColumns(input.teamCount),
     dollars_per_unit: wholeDollars(input.dollarsPerUnit),
     round_type: input.roundType ?? "season",
     set_holes: input.setHoles ?? (input.roundType === "major" ? 6 : 3),
@@ -143,8 +144,6 @@ async function insertRound(
   if (input.rakePerPlayer !== undefined && input.rakePerPlayer >= 0) {
     row.dues_per_player = wholeDollars(input.rakePerPlayer);
   }
-  // A segment rate of null means "follow the side game rate", which itself
-  // falls back to the main rate, so only a real number is worth writing.
   for (const [segment, column] of [
     ["front", "fb18_front_dollars_per_unit"],
     ["back", "fb18_back_dollars_per_unit"],
@@ -154,16 +153,6 @@ async function insertRound(
     const rate = input.fb18Rates?.[segment];
     if (typeof rate === "number" && rate >= 0) row[column] = wholeDollars(rate);
   }
-  // The second lowest eighteen is paid at half, so unless a rate was given
-  // it is written out explicitly rather than left to inherit. Inheriting
-  // would pay the second lowest the same as the lowest, which is a different
-  // game and the one that was wrong before.
-  if (row.fb18_second_dollars_per_unit === undefined) {
-    const eighteen = wholeDollars(input.fb18Rates?.total ?? input.dollarsPerUnit);
-    const half = wholeDollars(eighteen * SECOND_EIGHTEEN_RATE_SHARE);
-    if (half > 0) row.fb18_second_dollars_per_unit = half;
-  }
-
   const { data: match, error } = await supabase
     .from("matches").insert(row).select("id").single();
 
@@ -921,7 +910,7 @@ export async function createRoundFromDraft(draftId: string): Promise<ActionResul
     .insert({
       name: draft.name,
       team_count: draftTeams.length,
-      ...(draftTeams.length === 5 && fiveTeamStakeColumns()),
+      ...standardStakeColumns(draftTeams.length),
       // Drafts run 2 to 20 on their own rules; a round's teams hold 6. Clamped
       // rather than copied, or a draft of eight makes a round whose own cap is
       // a number its teams can never reach.
@@ -1723,26 +1712,19 @@ export async function readRoundDetails(
   const title = read.details.title ?? "";
   const roundType: RoundType = /\bmajors?\b/i.test(title) ? "major" : "season";
 
-  // The main rate is what the matches paid. Where the money block did not
-  // give one up, the side pots are the next best witness, and failing that
-  // the old default stands rather than a zero that silently pays nobody.
-  const stakeRate =
-    read.stakes.rates.main ??
-    read.stakes.rates.front ??
-    read.stakes.rates.back ??
-    read.stakes.rates.total ??
-    null;
-
-  const fb18Rates: Partial<Record<Fb18Segment, number>> = {};
-  for (const segment of FB18_SEGMENTS) {
-    const rate = read.stakes.rates[segment];
-    // The second eighteen inherits half the lowest-eighteen rate, so keep its explicit rate.
-    if (rate && (segment === "second" || rate !== stakeRate)) fb18Rates[segment] = rate;
-  }
-
+  // The reader factors sheet dollars into units at an inferred rate. Express
+  // those dollars in league units before presenting the import for review.
+  const importedUnits = (pot: "main" | Fb18Segment, standardRate: number) => {
+    const table = read.stakes[pot];
+    const inferredRate = read.stakes.rates[pot];
+    if (!table || inferredRate == null) return null;
+    return Object.fromEntries(Object.entries(table).map(([position, units]) => [
+      position, Number((units * inferredRate / standardRate).toFixed(6)),
+    ]));
+  };
   const fb18Payouts: Partial<Record<Fb18Segment, Record<number, number>>> = {};
   for (const segment of FB18_SEGMENTS) {
-    const table = read.stakes[segment];
+    const table = importedUnits(segment, STANDARD_ROUND_STAKES.rates[segment]);
     if (table) fb18Payouts[segment] = table;
   }
 
@@ -1767,11 +1749,11 @@ export async function readRoundDetails(
       isoDate: isoFromLooseDate(read.details.date),
       roundType,
       setHoles: read.details.setHoles ?? (roundType === "major" ? 6 : 3),
-      dollarsPerUnit: teamCount === 5 ? FIVE_TEAM_STAKES.dollarsPerUnit : stakeRate ?? 5,
-      rakePerPlayer: teamCount === 5 ? FIVE_TEAM_STAKES.rakePerPlayer : wholeDollars(read.details.rakePerPlayer ?? 0),
-      payouts: teamCount === 5 ? defaultPayouts(5) : read.stakes.main,
+      dollarsPerUnit: STANDARD_ROUND_STAKES.dollarsPerUnit,
+      rakePerPlayer: teamCount === 5 ? FIVE_TEAM_RAKE_PER_PLAYER : wholeDollars(read.details.rakePerPlayer ?? 0),
+      payouts: teamCount === 5 ? defaultPayouts(5) : importedUnits("main", STANDARD_ROUND_STAKES.dollarsPerUnit),
       fb18Payouts: teamCount === 5 ? {} : fb18Payouts,
-      fb18Rates: teamCount === 5 ? FIVE_TEAM_STAKES.rates : fb18Rates,
+      fb18Rates: STANDARD_ROUND_STAKES.rates,
     },
     stakeNotes: teamCount === 5 ? [] : read.stakes.notes,
     pool: pool.golfers,

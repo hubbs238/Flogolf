@@ -110,9 +110,17 @@ export default async function MatchPage({ params }: PageProps<"/games/[id]">) {
               </span>
             )}
             {view.showMoney && Number(match.dollars_per_unit) > 0
-              ? ` · ${formatDollars(Number(match.dollars_per_unit))} a unit`
+              ? ` · ${formatDollars(Number(match.dollars_per_unit))} per set unit`
               : ""}
           </p>
+          {view.showMoney && (
+            <p className="mt-1 text-sm text-muted">
+              Side-game rates per unit · F9 {formatDollars(computed.rates.segment.front)}
+              {" · "}B9 {formatDollars(computed.rates.segment.back)}
+              {" · "}18 holes, first place {formatDollars(computed.rates.segment.total)}
+              {" · "}18 holes, second place {formatDollars(computed.rates.segment.second)}
+            </p>
+          )}
         </div>
         {isAdmin && <MatchAdminBar match={match} />}
       </div>

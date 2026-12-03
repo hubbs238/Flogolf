@@ -9,8 +9,7 @@ import type { ReadRoundDetails } from "@/app/(app)/games/actions";
 import {
   defaultFb18Payouts,
   defaultPayouts,
-  FIVE_TEAM_STAKES,
-  SECOND_EIGHTEEN_RATE_SHARE,
+  STANDARD_ROUND_STAKES,
   wholeDollars,
   formatRelative,
   MAX_TEAM_SIZE,
@@ -34,10 +33,10 @@ const POTS = [
   { key: "main" as const, label: "Match" },
   { key: "front" as const, label: "Front nine" },
   { key: "back" as const, label: "Back nine" },
-  { key: "total" as const, label: "Lowest eighteen" },
+  { key: "total" as const, label: "18 holes · first place" },
   // Its own pot, which the lowest round pays into. Two columns on the sheet,
   // two pots here.
-  { key: "second" as const, label: "2nd lowest eighteen" },
+  { key: "second" as const, label: "18 holes · second place" },
 ];
 
 /**
@@ -66,7 +65,7 @@ export function RoundCreateImport() {
   const [course, setCourse] = useState("");
   const [matchDate, setMatchDate] = useState("");
   const [rosterSize, setRosterSize] = useState(4);
-  const [dollars, setDollars] = useState(5);
+  const [dollars, setDollars] = useState<number>(STANDARD_ROUND_STAKES.dollarsPerUnit);
   const [rake, setRake] = useState(0);
   const [roundType, setRoundType] = useState<"season" | "major">("season");
   const [setHoles, setSetHoles] = useState<3 | 6>(3);
@@ -143,10 +142,7 @@ export function RoundCreateImport() {
 
   const teamCount = read?.bays.length ?? 0;
   const positions = Array.from({ length: teamCount }, (_, i) => i + 1);
-  const fallbackRates = teamCount === 5 ? FIVE_TEAM_STAKES.rates : {
-    front: dollars, back: dollars, total: dollars,
-    second: wholeDollars((segRates.total ?? dollars) * SECOND_EIGHTEEN_RATE_SHARE),
-  };
+  const fallbackRates = STANDARD_ROUND_STAKES.rates;
 
 
   const bays = (read?.bays ?? []).map((bay, i) => ({
@@ -398,7 +394,7 @@ export function RoundCreateImport() {
             </h4>
             <div className="mb-4 grid gap-4 sm:grid-cols-2">
               <label>
-                <span className={legend}>Dollars per unit</span>
+                <span className={legend}>Dollars per set unit</span>
                 <input type="number" min={0} step="1" value={dollars}
                   onChange={(e) => setDollars(Math.max(0, wholeDollars(Number(e.target.value))))} className={field} />
               </label>

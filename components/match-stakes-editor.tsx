@@ -33,12 +33,12 @@ export function MatchStakesEditor({
         <div>
           <h3 className="font-semibold">Stakes and payouts</h3>
           <p className="text-sm text-muted">
-            {formatDollars(Number(match.dollars_per_unit))} a unit per share. Each bay splits four shares. FB18 at{" "}
+            {formatDollars(Number(match.dollars_per_unit))} per set unit per share. Each bay splits four shares. Side-game rates per unit ·{" "}
             {[
               ["F9", match.fb18_front_dollars_per_unit],
               ["B9", match.fb18_back_dollars_per_unit],
-              ["18", match.fb18_total_dollars_per_unit],
-              ["2nd 18", secondRate],
+              ["18 holes, first place", match.fb18_total_dollars_per_unit],
+              ["18 holes, second place", secondRate],
             ]
               .map(([label, v]) =>
                 `${label} ${formatDollars(Number(v ?? match.fb18_dollars_per_unit ?? match.dollars_per_unit))}`)

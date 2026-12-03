@@ -163,7 +163,7 @@ export function MatchStakes({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <label>
-          <span className="mb-1.5 block text-sm font-medium">$ per unit</span>
+          <span className="mb-1.5 block text-sm font-medium">Dollars per set unit</span>
           <input type="number" min={0} step="1" defaultValue={mainRate}
             onBlur={(e) => saveRate(e.currentTarget, "dollarsPerUnit")}
             className="w-full rounded-xl border border-line bg-surface px-3 py-2 outline-none focus:border-fairway-400" />
@@ -192,18 +192,16 @@ export function MatchStakes({
       </div>
 
       <div>
-        <span className="mb-1.5 block text-sm font-medium">FB18 rates</span>
+        <span className="mb-1.5 block text-sm font-medium">Side-game unit rates (FB18)</span>
         <p className="mb-2 text-xs text-muted">
-          Each of the four pots can be worth different money. Set one to 1 and
-          its payout numbers below become dollars. The second lowest eighteen
-          starts at half the lowest, which is how the league pays it.
+          Multiply the units earned in each pot by its own rate to get the payout per share.
         </p>
         <div className="grid gap-3 sm:grid-cols-4">
           {([
             ["front", "F9", "fb18FrontDollarsPerUnit"],
             ["back", "B9", "fb18BackDollarsPerUnit"],
-            ["total", "Lowest 18", "fb18TotalDollarsPerUnit"],
-            ["second", "2nd lowest 18", "fb18SecondDollarsPerUnit"],
+            ["total", "18 holes, first place", "fb18TotalDollarsPerUnit"],
+            ["second", "18 holes, second place", "fb18SecondDollarsPerUnit"],
           ] as const).map(([seg, label, field]) => (
             <label key={seg}>
               <span className="mb-1.5 block text-xs font-medium text-muted">

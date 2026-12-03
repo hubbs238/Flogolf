@@ -231,7 +231,7 @@ export function MatchResults({
 
       {fb18Teams.length > 0 && (
         <section>
-          <h3 className="mb-1 font-semibold">FB18</h3>
+          <h3 className="mb-1 font-semibold">Side-game units (FB18)</h3>
           <p className="mb-3 text-sm text-muted">
             Front nine, back nine, lowest 18 and second-lowest 18 are scored separately.
             Tied teams average the units for the places they share.
@@ -294,8 +294,8 @@ export function MatchResults({
         <h3 className="mb-1 font-semibold">Where it stands</h3>
         <p className="mb-3 text-sm text-muted">
           {showMoney
-            ? "Each bay gets four shares of its result. Five players split those four shares equally, so each gets 80% of one share."
-            : `Units won and lost across the ${matchesPhrase} and the side game.`}
+            ? "Each set and side game pays at its own unit rate. Each bay gets four shares of its result. Five players split those four shares equally, so each gets 80% of one share."
+            : `Combined set and side-game units across the ${matchesPhrase} and the side game.`}
           {showMoney && anyRake &&
             ` These are winnings before rake: ${formatDollars(rake)} a player` +
             " comes off what anyone actually collects."}
@@ -306,7 +306,7 @@ export function MatchResults({
               <tr className="border-b border-line text-xs uppercase tracking-wide text-muted">
                 <th className="p-3 text-left font-medium">Team</th>
                 <th className={`p-3 text-right font-medium ${showMoney ? "" : "text-ink"}`}>
-                  Units
+                  Combined units
                 </th>
                 {showMoney && (
                   <>
