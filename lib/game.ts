@@ -812,7 +812,7 @@ export const FIVE_TEAM_RAKE_PER_PLAYER = 35;
 
 export const STANDARD_ROUND_STAKES = {
   dollarsPerUnit: 25,
-  rates: { front: 10, back: 10, total: 20, second: 10 },
+  rates: { front: 10, back: 10, total: 10, second: 5 },
 } as const;
 
 /**
