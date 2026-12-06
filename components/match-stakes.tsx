@@ -172,9 +172,7 @@ export function MatchStakes({
 
         <label>
           <span className="mb-1.5 block text-sm font-medium">Rake</span>
-          <input type="number" min={0} step="1" defaultValue={rake}
-            onBlur={(e) => saveRate(e.currentTarget, "rakePerPlayer")}
-            className="w-full rounded-xl border border-line bg-surface px-3 py-2 outline-none focus:border-fairway-400" />
+          <span className="block">{formatDollars(rake)} per player</span>
           <span className="mt-1 block text-xs text-muted">
             Charged to every player, taken off settlement. Never touches points.
           </span>

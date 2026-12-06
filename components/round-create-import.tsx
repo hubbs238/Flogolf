@@ -10,6 +10,7 @@ import {
   defaultFb18Payouts,
   defaultPayouts,
   STANDARD_ROUND_STAKES,
+  ROUND_RAKE_PER_PLAYER,
   wholeDollars,
   formatRelative,
   MAX_TEAM_SIZE,
@@ -66,7 +67,6 @@ export function RoundCreateImport() {
   const [matchDate, setMatchDate] = useState("");
   const [rosterSize, setRosterSize] = useState(4);
   const [dollars, setDollars] = useState<number>(STANDARD_ROUND_STAKES.dollarsPerUnit);
-  const [rake, setRake] = useState(0);
   const [roundType, setRoundType] = useState<"season" | "major">("season");
   const [setHoles, setSetHoles] = useState<3 | 6>(3);
   const [tieDefault, setTieDefault] = useState<"hole" | "set">("hole");
@@ -113,7 +113,6 @@ export function RoundCreateImport() {
       setMatchDate(s.isoDate ?? "");
       setRosterSize(s.rosterSize);
       setDollars(wholeDollars(s.dollarsPerUnit));
-      setRake(wholeDollars(s.rakePerPlayer));
       setRoundType(s.roundType);
       setSetHoles(s.setHoles);
       setSegRates(Object.fromEntries(Object.entries(s.fb18Rates).map(([pot, rate]) => [pot, wholeDollars(rate)])));
@@ -177,7 +176,6 @@ export function RoundCreateImport() {
           roundType,
           setHoles,
           matchDate: matchDate || undefined,
-          rakePerPlayer: rake,
           payouts: units.main,
           fb18Payouts: {
             front: units.front, back: units.back,
@@ -400,8 +398,7 @@ export function RoundCreateImport() {
               </label>
               <label>
                 <span className={legend}>Rake</span>
-                <input type="number" min={0} step="1" value={rake}
-                  onChange={(e) => setRake(Math.max(0, wholeDollars(Number(e.target.value))))} className={field} />
+                <span className="block">${ROUND_RAKE_PER_PLAYER} per player</span>
                 <span className="mt-1 block text-xs text-muted">
                   Charged to every player, off settlement. Never touches points.
                 </span>

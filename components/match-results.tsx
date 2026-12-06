@@ -301,10 +301,8 @@ export function MatchResults({
         <p className="mb-3 text-sm text-muted">
           {showMoney
             ? "Units are net wins and losses. Each column pays at the rate shown per share. Each bay gets four shares of its result. Five players split those four shares equally, so each gets 80% of one share."
-            : "Units are net wins and losses. The combined column adds the set and side-game units awarded so far."}
-          {showMoney && anyRake &&
-            ` These are winnings before rake: ${formatDollars(rake)} a player` +
-            " comes off what anyone actually collects."}
+            : "Each column shows the units won or lost in that game."}
+          {showMoney && ` Player and team totals include the ${formatDollars(rake)} rake for each rostered player.`}
         </p>
         <div className="overflow-x-auto rounded-2xl border border-line bg-raised">
           <table className="w-full min-w-max text-sm" aria-label="Unit breakdown by team">
@@ -321,13 +319,11 @@ export function MatchResults({
                     {showMoney && <span className="block normal-case">{formatDollars(segmentRates[segment])}/unit</span>}
                   </th>
                 ))}
-                <th className={`p-3 text-right font-medium ${showMoney ? "" : "text-ink"}`}>
-                  Combined units
-                </th>
                 {showMoney && (
                   <>
-                    <th className="p-3 text-right font-medium text-ink">Each player</th>
-                    <th className="p-3 text-right font-medium">Team total</th>
+                    <th scope="col" className="p-3 text-right font-medium">Rake<span className="block normal-case">per player</span></th>
+                    <th className="p-3 text-right font-medium text-ink">Net per player</th>
+                    <th className="p-3 text-right font-medium">Net team total</th>
                   </>
                 )}
               </tr>
@@ -336,7 +332,6 @@ export function MatchResults({
               {[...teams]
                 .sort((a, b) => (unitsByTeam[b.id] ?? 0) - (unitsByTeam[a.id] ?? 0))
                 .map((t) => {
-                  const u = unitsByTeam[t.id] ?? 0;
                   const per = teamMoney[t.id]?.perPlayer ?? 0;
                   const teamTotal = teamMoney[t.id]?.total ?? 0;
                   return (
@@ -352,9 +347,9 @@ export function MatchResults({
                           </td>
                         );
                       })}
-                      <td className="p-3 text-right"><Units n={u} /></td>
                       {showMoney && (
                         <>
+                          <td className="p-3 text-right"><Cash n={teamMoney[t.id] ? -rake : 0} /></td>
                           <td className="p-3 text-right font-semibold tabular-nums">
                             {formatDollars(per, true)}
                           </td>

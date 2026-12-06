@@ -808,7 +808,7 @@ export function nineTotals(scores: HoleScores[string] | undefined, rosterSize = 
   return { front, back, total };
 }
 
-export const FIVE_TEAM_RAKE_PER_PLAYER = 35;
+export const ROUND_RAKE_PER_PLAYER = 35;
 
 export const STANDARD_ROUND_STAKES = {
   dollarsPerUnit: 25,

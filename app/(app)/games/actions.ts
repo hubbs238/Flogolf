@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { computeMatch, getMatchBundle } from "@/lib/match-data";
 import {
   STANDARD_ROUND_STAKES,
-  FIVE_TEAM_RAKE_PER_PLAYER,
+  ROUND_RAKE_PER_PLAYER,
   FIVE_PLAYER_POINTS_MULTIPLIER,
   defaultFb18Payouts,
   defaultPayouts,
@@ -63,11 +63,11 @@ function revalidateScore(matchId: string) {
   revalidatePath(`/games/${matchId}`);
 }
 
-function standardStakeColumns(teamCount: number) {
+function standardStakeColumns() {
   const { dollarsPerUnit, rates } = STANDARD_ROUND_STAKES;
   return {
     dollars_per_unit: dollarsPerUnit,
-    ...(teamCount === 5 && { dues_per_player: FIVE_TEAM_RAKE_PER_PLAYER }),
+    dues_per_player: ROUND_RAKE_PER_PLAYER,
     fb18_front_dollars_per_unit: rates.front, fb18_back_dollars_per_unit: rates.back,
     fb18_total_dollars_per_unit: rates.total, fb18_second_dollars_per_unit: rates.second,
   };
@@ -84,8 +84,6 @@ export type NewRound = {
   setHoles?: SetLength;
   /** ISO date. Omitted means today, which is the column default. */
   matchDate?: string;
-  /** Per player charge. Omitted leaves the column default. */
-  rakePerPlayer?: number;
   /**
    * What a finishing position pays, when something better than the default
    * is known. Omitted falls back to defaultPayouts, which is the right
@@ -124,16 +122,16 @@ async function insertRound(
     };
   }
 
-  const stakeAmounts = [input.dollarsPerUnit, input.rakePerPlayer, ...Object.values(input.fb18Rates ?? {})];
+  const stakeAmounts = [input.dollarsPerUnit, ...Object.values(input.fb18Rates ?? {})];
   if (stakeAmounts.some(rate => rate != null && (!Number.isFinite(rate) || rate < 0))) {
-    return { ok: false, error: "Stakes and rake must be numbers, zero or more." };
+    return { ok: false, error: "Stakes must be numbers, zero or more." };
   }
   const row: Record<string, unknown> = {
     name: input.name.trim() || `Round ${new Date().toLocaleDateString()}`,
     course: input.course.trim(),
     team_count: input.teamCount,
     roster_size: input.rosterSize,
-    ...standardStakeColumns(input.teamCount),
+    ...standardStakeColumns(),
     dollars_per_unit: wholeDollars(input.dollarsPerUnit),
     round_type: input.roundType ?? "season",
     set_holes: input.setHoles ?? (input.roundType === "major" ? 6 : 3),
@@ -141,9 +139,6 @@ async function insertRound(
     created_by: session.userId,
   };
   if (input.matchDate) row.match_date = input.matchDate;
-  if (input.rakePerPlayer !== undefined && input.rakePerPlayer >= 0) {
-    row.dues_per_player = wholeDollars(input.rakePerPlayer);
-  }
   for (const [segment, column] of [
     ["front", "fb18_front_dollars_per_unit"],
     ["back", "fb18_back_dollars_per_unit"],
@@ -233,8 +228,6 @@ export async function updateMatchSettings(
     name?: string;
     course?: string;
     dollarsPerUnit?: number;
-    /** Flat per player charge for the round. Deducted at settlement. */
-    rakePerPlayer?: number;
     /** Null puts the side game back on the main rate. */
     fb18DollarsPerUnit?: number | null;
     /** Per segment. Null falls back to the side game rate. */
@@ -264,14 +257,6 @@ export async function updateMatchSettings(
       return { ok: false, error: "Dollars per unit must be a number, zero or more." };
     }
     update.dollars_per_unit = wholeDollars(fields.dollarsPerUnit);
-  }
-  if (fields.rakePerPlayer !== undefined) {
-    // A cleared input sends NaN, which slips past a < 0 test and would come
-    // back from the database as a raw constraint error nobody can read.
-    if (!Number.isFinite(fields.rakePerPlayer) || fields.rakePerPlayer < 0) {
-      return { ok: false, error: "Rake must be a number, zero or more." };
-    }
-    update.dues_per_player = wholeDollars(fields.rakePerPlayer);
   }
   const rateFields = [
     ["fb18DollarsPerUnit", "fb18_dollars_per_unit"],
@@ -910,7 +895,7 @@ export async function createRoundFromDraft(draftId: string): Promise<ActionResul
     .insert({
       name: draft.name,
       team_count: draftTeams.length,
-      ...standardStakeColumns(draftTeams.length),
+      ...standardStakeColumns(),
       // Drafts run 2 to 20 on their own rules; a round's teams hold 6. Clamped
       // rather than copied, or a draft of eight makes a round whose own cap is
       // a number its teams can never reach.
@@ -1750,7 +1735,7 @@ export async function readRoundDetails(
       roundType,
       setHoles: read.details.setHoles ?? (roundType === "major" ? 6 : 3),
       dollarsPerUnit: STANDARD_ROUND_STAKES.dollarsPerUnit,
-      rakePerPlayer: teamCount === 5 ? FIVE_TEAM_RAKE_PER_PLAYER : wholeDollars(read.details.rakePerPlayer ?? 0),
+      rakePerPlayer: ROUND_RAKE_PER_PLAYER,
       payouts: teamCount === 5 ? defaultPayouts(5) : importedUnits("main", STANDARD_ROUND_STAKES.dollarsPerUnit),
       fb18Payouts: teamCount === 5 ? {} : fb18Payouts,
       fb18Rates: STANDARD_ROUND_STAKES.rates,

@@ -231,8 +231,8 @@ export function computeMatch(b: MatchBundle) {
   for (const m of money) {
     dollarsPerPlayerByTeam[m.teamId] = m.winnings;
     cupDollarsPerPlayerByTeam[m.teamId] = m.cupDollars;
-    const cur = teamMoney[m.teamId] ?? { perPlayer: m.winnings, total: 0 };
-    teamMoney[m.teamId] = { perPlayer: m.winnings, total: cur.total + m.winnings };
+    const cur = teamMoney[m.teamId] ?? { perPlayer: m.dollars, total: 0 };
+    teamMoney[m.teamId] = { perPlayer: m.dollars, total: cur.total + m.dollars };
   }
 
   return {
