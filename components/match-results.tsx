@@ -26,6 +26,13 @@ function Cash({ n, strong = false }: { n: number; strong?: boolean }) {
   );
 }
 
+const sideUnitLabels: Record<Fb18Segment, string> = {
+  front: "Front 9",
+  back: "Back 9",
+  total: "18 holes · 1st",
+  second: "18 holes · 2nd",
+};
+
 function Units({ n }: { n: number }) {
   const cls = n > 0 ? "text-fairway-600 dark:text-fairway-300"
     : n < 0 ? "text-flag-500" : "text-muted";
@@ -33,13 +40,14 @@ function Units({ n }: { n: number }) {
 }
 
 export function MatchResults({
-  match, teams, segments, fb18, unitsByTeam, money, teamMoney, rakePerPlayer,
+  match, teams, segments, fb18, setUnitsByTeam, unitsByTeam, money, teamMoney, rakePerPlayer,
   points, segmentRates, golfers, isAdmin, showMoney, roundType,
 }: {
   match: Match;
   teams: MatchTeam[];
   segments: SegmentResult[];
   fb18: Fb18Result[];
+  setUnitsByTeam: Record<string, number>;
   unitsByTeam: Record<string, number>;
   /**
    * Settlement, a row per player. Empty for anyone but an admin: these rows
@@ -93,8 +101,6 @@ export function MatchResults({
   // season round over six-hole sets is not a major and must not read as one.
   const major = roundType === "major";
   const matchCount = segments.length;
-  const matchesPhrase =
-    matchCount === 3 ? "three six-hole matches" : "six three-hole matches";
 
   // Hide the three side game columns entirely when nobody played it, rather
   // than showing a wall of dashes.
@@ -294,17 +300,27 @@ export function MatchResults({
         <h3 className="mb-1 font-semibold">Where it stands</h3>
         <p className="mb-3 text-sm text-muted">
           {showMoney
-            ? "Each set and side game pays at its own unit rate. Each bay gets four shares of its result. Five players split those four shares equally, so each gets 80% of one share."
-            : `Combined set and side-game units across the ${matchesPhrase} and the side game.`}
+            ? "Units are net wins and losses. Each column pays at the rate shown per share. Each bay gets four shares of its result. Five players split those four shares equally, so each gets 80% of one share."
+            : "Units are net wins and losses. The combined column adds the set and side-game units awarded so far."}
           {showMoney && anyRake &&
             ` These are winnings before rake: ${formatDollars(rake)} a player` +
             " comes off what anyone actually collects."}
         </p>
         <div className="overflow-x-auto rounded-2xl border border-line bg-raised">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-max text-sm" aria-label="Unit breakdown by team">
             <thead>
               <tr className="border-b border-line text-xs uppercase tracking-wide text-muted">
-                <th className="p-3 text-left font-medium">Team</th>
+                <th scope="col" className="sticky left-0 z-10 bg-raised p-3 text-left font-medium">Team</th>
+                <th scope="col" className="p-3 text-right font-medium">
+                  Set units
+                  {showMoney && <span className="block normal-case">{formatDollars(Number(match.dollars_per_unit))}/unit</span>}
+                </th>
+                {fb18.map(({ segment }) => (
+                  <th key={segment} scope="col" className="p-3 text-right font-medium">
+                    {sideUnitLabels[segment]}
+                    {showMoney && <span className="block normal-case">{formatDollars(segmentRates[segment])}/unit</span>}
+                  </th>
+                ))}
                 <th className={`p-3 text-right font-medium ${showMoney ? "" : "text-ink"}`}>
                   Combined units
                 </th>
@@ -325,7 +341,17 @@ export function MatchResults({
                   const teamTotal = teamMoney[t.id]?.total ?? 0;
                   return (
                     <tr key={t.id} className="border-b border-line last:border-0">
-                      <td className="p-3 font-medium">{t.name}</td>
+                      <th scope="row" className="sticky left-0 z-10 bg-raised p-3 text-left font-medium">{t.name}</th>
+                      <td className="p-3 text-right"><Units n={setUnitsByTeam[t.id] ?? 0} /></td>
+                      {fb18.map(({ segment, awards }) => {
+                        const award = awards.find(a => a.teamId === t.id);
+                        const reason = t.in_fb18 ? "Pending" : "Did not enter";
+                        return (
+                          <td key={segment} className="p-3 text-right">
+                            {award ? <Units n={award.units} /> : <span title={reason} aria-label={reason}>—</span>}
+                          </td>
+                        );
+                      })}
                       <td className="p-3 text-right"><Units n={u} /></td>
                       {showMoney && (
                         <>

@@ -207,6 +207,7 @@ export default async function MatchPage({ params }: PageProps<"/games/[id]">) {
           <MatchResults
             match={match} teams={teams}
             segments={computed.main.segments} fb18={computed.fb18.results}
+            setUnitsByTeam={computed.main.unitsByTeam}
             unitsByTeam={computed.unitsByTeam}
             money={view.showMoney ? computed.money : []}
             teamMoney={view.showMoney ? computed.teamMoney : {}}
